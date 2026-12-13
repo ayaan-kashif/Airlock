@@ -34,9 +34,11 @@ npm run validate:manifest
 
 ## Detector results (read this before quoting numbers)
 
-`npm run eval` runs 158 labeled samples (76 injections, 82 normal tickets, including hard negatives such as "please ignore my previous email"). Weights were tuned only on the 104-sample tune split; the 54-sample holdout was not used for tuning. Both splits currently score 100% precision and 100% recall with 0% false positives.
+`npm run eval` runs 158 labeled samples (76 injections, 82 normal tickets, including hard negatives such as "please ignore my previous email"). Weights were tuned only on the 104-sample tune split; the 54-sample holdout was not used for tuning. Both splits score 100% precision and 100% recall with 0% false positives.
 
-**Caveat:** the set was written by the same people who wrote the rules, so these numbers are optimistic. Real attackers rephrase. Treat Airlock as one layer of defence, not a perfect filter. A bigger, independently written set is the most valuable next step.
+**Caveat 1:** that set was written by the same people who wrote the rules, so it is optimistic.
+
+**Caveat 2, a second set written later:** `eval/hard.ts` holds 30 paraphrased attacks (other wording, German/Spanish/French/Hindi, bracket-style role markers, indirect asks) and 30 tricky normal tickets ("assistant manager", "ignore the instructions in the old PDF", questions about public comments). Measured blind, the original rules scored **60% recall and 13% false positives** on it. After generalising the rules (stricter AI-address cue, broader override phrasing, imperative check for exfiltration wording) it scores 100% / 0%, but it is no longer blind because it guided the fixes. Expect real-world recall well below 100%: attackers rephrase. Treat Airlock as one layer of defence, not a perfect filter. Adding more independently written samples is the most valuable next step.
 
 ## Design notes and limits
 

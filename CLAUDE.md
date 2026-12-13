@@ -60,3 +60,7 @@ Rule: after finishing each chunk, tick it here before starting the next.
 - Forge CLI is a devDependency (14.2.0): run it with `npx forge ...`. No global installs. `.npmrc` sets `cache=.npm-cache`, so npm downloads stay inside the folder. Deleting the folder removes all downloaded packages.
 - Outside the folder, the user's own items remain: Forge login (Windows Credential Manager, `npx forge logout` removes it), the Atlassian-side app registration, and the GitHub repo.
 - First `npx forge` run after cleanup will ask about analytics again; answer in the user's own terminal (it fails in non-interactive shells).
+
+## Detector stress set (Dec 14)
+- `eval/hard.ts` (60 samples) was measured BLIND first: 60% recall, 13% FPR. Rules were then generalised (AI_CUE now needs address form or AI-specific word; "the" no longer qualifies R-01; exfil phrase needs clause start or AI cue; multilingual override; [system] markers). Now 100%/0%, guarded by test/stress.test.ts. Not blind anymore: write new samples before claiming numbers.
+- Trigger parsing fixed to documented shapes: assignee = changelog.to, actor = atlassianId, link events carry top-level sourceIssueId/destinationIssueId (ids, not keys). Pure parsers in src/triggers/parse.ts with tests.

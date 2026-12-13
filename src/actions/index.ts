@@ -3,7 +3,7 @@ import { getFindings as getFindingsImpl, preflight as preflightImpl, reportSuspi
 import { blastRadius as blastImpl } from '../lib/graph';
 
 /** Rovo actions receive their inputs at the top level of the payload (some runtimes nest them under `inputs`). */
-const input = (p: any, name: string) => p?.[name] ?? p?.inputs?.[name];
+const input = (p: any, name: string) => p?.[name] ?? p?.inputs?.[name] ?? (name === 'itemKey' ? p?.context?.jira?.issueKey : undefined);
 const cloudIdOf = (p: any, ctx: any) => ctx?.cloudId ?? p?.context?.cloudId;
 
 async function guard(p: any) {

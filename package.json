@@ -1,0 +1,31 @@
+{
+  "name": "airlock",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Airlock: trust labels and gates for Jira, JSM and Confluence content aimed at AI agents.",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "tsx --test test/*.test.ts",
+    "eval": "tsx eval/run.ts",
+    "lint": "forge lint",
+    "validate:manifest": "node scripts/validate-manifest.cjs",
+    "bundle-check": "node scripts/bundle-check.cjs",
+    "check": "npm run typecheck && npm test && npm run validate:manifest && npm run bundle-check"
+  },
+  "dependencies": {
+    "@forge/api": "^8.6.0",
+    "@forge/bridge": "latest",
+    "@forge/events": "^3.0.12",
+    "@forge/kvs": "^2.1.4",
+    "@forge/react": "^12.6.1",
+    "@forge/resolver": "^2.0.2",
+    "react": "^18.2.0"
+  },
+  "devDependencies": {
+    "@forge/manifest": "^13.10.0",
+    "@types/node": "^22.0.0",
+    "@types/react": "^18.2.0",
+    "tsx": "^4.19.0",
+    "typescript": "^5.6.0"
+  }
+}

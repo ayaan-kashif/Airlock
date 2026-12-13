@@ -3,6 +3,8 @@ import { makeDeps, type Job, type TaintJob } from '../runtime';
 import { agentGate, egressGuard } from '../lib/gates';
 import { markScanFailed, scanItem } from '../lib/scanner';
 import { affectedSources, runTaint } from '../lib/taint';
+import { overBudget } from '../lib/rate';
+import { purgeOld } from '../lib/retention';
 
 const taintQueue = new Queue({ key: 'taint-queue' });
 const MAX_ATTEMPTS = 3;
@@ -25,6 +27,10 @@ export async function scanWorker(event: any, context?: any) {
   const attempt = Number(job.attempt ?? context?.retryContext?.retryData?.attempt ?? 0);
   const deps = makeDeps();
   try {
+    // Flood cap: if a project is over its per-minute budget, retry shortly instead of exhausting the queue.
+    if (job.kind === 'scan' && (await overBudget(deps.store, job.itemKey.split('-')[0], deps.now()))) {
+      return new InvocationError({ retryAfter: 30, retryReason: InvocationErrorCode.FUNCTION_PLATFORM_RATE_LIMITED, retryData: { attempt } });
+    }
     if (job.kind === 'scan') {
       const out = await scanItem(deps, job.itemKey, { commentId: job.commentId, force: job.force });
       // Re-run taint when the item is (or was) a source, so labels spread or clear.
@@ -69,4 +75,11 @@ export async function taintWorker(event: any, context?: any) {
     const retry = retryFor(e, attempt);
     if (retry) return retry;
   }
+}
+
+/** Scheduled daily: drop findings and audit records older than 90 days. */
+export async function retention() {
+  const deps = makeDeps();
+  const out = await purgeOld(deps);
+  deps.log("retention purge", JSON.stringify(out));
 }

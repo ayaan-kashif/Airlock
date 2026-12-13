@@ -23,6 +23,8 @@ export interface Store {
   getKV<T>(key: string): Promise<T | undefined>;
   setKV<T>(key: string, value: T): Promise<void>;
   delKV(key: string): Promise<void>;
+  /** Delete findings and actions created before `cutoff` (at most `limit` of each per call). */
+  purgeOlderThan(cutoff: number, limit?: number): Promise<{ findings: number; actions: number }>;
   /** Items that list `sourceKey` in their taint sources. */
   getTaintedBy(sourceKey: string): Promise<string[]>;
   setTaintedBy(sourceKey: string, items: string[]): Promise<void>;
@@ -93,6 +95,17 @@ export class ForgeStore implements Store {
   async delKV(key: string) {
     await kvs.delete(key);
   }
+  async purgeOlderThan(cutoff: number, limit = 500) {
+    const old = async <T extends { id: string; createdAt: number }>(e: any) => {
+      const r = await e.query().index('by-feed', { partition: ['all'] }).sort(Sort.ASC).limit(limit).getMany();
+      return (r.results as Array<{ value: T }>).map((x) => x.value).filter((v) => v.createdAt < cutoff);
+    };
+    const fs = await old<StoredFinding>(this.finding);
+    const as = await old<ActionRecord>(this.action);
+    for (const f of fs) await this.finding.delete(f.id);
+    for (const a of as) await this.action.delete(a.id);
+    return { findings: fs.length, actions: as.length };
+  }
   async getTaintedBy(sourceKey: string) {
     return (await kvs.get<string[]>(`taintedBy:${sourceKey}`)) ?? [];
   }
@@ -149,6 +162,13 @@ export class MemoryStore implements Store {
   }
   async delKV(k: string) {
     this.kv.delete(k);
+  }
+  async purgeOlderThan(cutoff: number) {
+    const f = [...this.findings.values()].filter((x) => x.createdAt < cutoff);
+    f.forEach((x) => this.findings.delete(x.id));
+    const before = this.actions.length;
+    this.actions = this.actions.filter((a) => a.createdAt >= cutoff);
+    return { findings: f.length, actions: before - this.actions.length };
   }
   async getTaintedBy(s: string) {
     return (this.kv.get(`taintedBy:${s}`) as string[] | undefined) ?? [];

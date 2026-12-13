@@ -42,6 +42,11 @@ modules:
         function: taint-worker
         method: event-listener
 
+  scheduledTrigger:
+    - key: airlock-retention
+      function: retention
+      interval: day
+
   jira:issueContext:
     - key: airlock-trust-panel
       title: Airlock trust
@@ -183,6 +188,8 @@ modules:
       handler: workers/index.scanWorker
     - key: taint-worker
       handler: workers/index.taintWorker
+    - key: retention
+      handler: workers/index.retention
     - key: resolver
       handler: resolvers/index.handler
     - key: action-preflight

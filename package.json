@@ -22,6 +22,7 @@
     "react": "^18.2.0"
   },
   "devDependencies": {
+    "@forge/cli": "^14.2.0",
     "@forge/manifest": "^13.10.0",
     "@types/node": "^22.0.0",
     "@types/react": "^18.2.0",

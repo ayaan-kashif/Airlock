@@ -55,3 +55,8 @@ Rule: after finishing each chunk, tick it here before starting the next.
   `app.rovo: { tag: airlock, description: "Checks Jira and JSM content for hidden instructions aimed at AI agents.", keywords: [prompt-injection, security, trust, untrusted] }`
 - Never use the token the user pasted in chat; it should be revoked.
 - Code is pushed in chunks to https://github.com/ayaan-kashif/Airlock (branch main). Commit message trailer: Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>.
+
+## Everything lives in this folder (user request)
+- Forge CLI is a devDependency (14.2.0): run it with `npx forge ...`. No global installs. `.npmrc` sets `cache=.npm-cache`, so npm downloads stay inside the folder. Deleting the folder removes all downloaded packages.
+- Outside the folder, the user's own items remain: Forge login (Windows Credential Manager, `npx forge logout` removes it), the Atlassian-side app registration, and the GitHub repo.
+- First `npx forge` run after cleanup will ask about analytics again; answer in the user's own terminal (it fails in non-interactive shells).

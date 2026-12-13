@@ -1,0 +1,160 @@
+import { kvs, Sort } from '@forge/kvs';
+import type { ActionRecord, FindingStatus, Policy, StoredFinding, TrustRecord } from './model';
+import { DEFAULT_POLICY } from './model';
+
+export interface FindingQuery {
+  itemKey?: string;
+  projectKey?: string;
+  status?: FindingStatus;
+  limit?: number;
+}
+
+/** Everything Airlock persists. Forge implementation below, plus an in-memory twin for tests. */
+export interface Store {
+  getTrust(itemKey: string): Promise<TrustRecord | undefined>;
+  putTrust(rec: TrustRecord): Promise<void>;
+  listTrustByLabel(label: string, limit?: number): Promise<TrustRecord[]>;
+  addFindings(f: StoredFinding[]): Promise<void>;
+  listFindings(q: FindingQuery): Promise<StoredFinding[]>;
+  setFindingStatus(id: string, itemKey: string, status: FindingStatus): Promise<void>;
+  deleteFindings(ids: string[]): Promise<void>;
+  addAction(a: ActionRecord): Promise<void>;
+  listActions(projectKey?: string, limit?: number): Promise<ActionRecord[]>;
+  getKV<T>(key: string): Promise<T | undefined>;
+  setKV<T>(key: string, value: T): Promise<void>;
+  delKV(key: string): Promise<void>;
+  /** Items that list `sourceKey` in their taint sources. */
+  getTaintedBy(sourceKey: string): Promise<string[]>;
+  setTaintedBy(sourceKey: string, items: string[]): Promise<void>;
+}
+
+export const uid = (): string => Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
+
+// -------------------------------------------------------------------------------------
+// Policy helpers shared by both stores
+export async function getPolicy(store: Store, projectKey?: string): Promise<Policy> {
+  const global = (await store.getKV<Partial<Policy>>('policy:global')) ?? {};
+  const proj = projectKey ? ((await store.getKV<Partial<Policy>>(`policy:${projectKey}`)) ?? {}) : {};
+  return { ...DEFAULT_POLICY, ...global, ...proj };
+}
+
+// -------------------------------------------------------------------------------------
+export class ForgeStore implements Store {
+  private trust = kvs.entity<TrustRecord & { feed: string }>('trust');
+  private finding = kvs.entity<StoredFinding & { feed: string }>('finding');
+  private action = kvs.entity<ActionRecord & { feed: string }>('action');
+
+  async getTrust(itemKey: string) {
+    return this.trust.get(itemKey);
+  }
+  async putTrust(rec: TrustRecord) {
+    await this.trust.set(rec.itemKey, { ...rec, feed: 'all' });
+  }
+  async listTrustByLabel(label: string, limit = 50) {
+    const r = await this.trust.query().index('by-label', { partition: [label] }).sort(Sort.DESC).limit(limit).getMany();
+    return r.results.map((x) => x.value);
+  }
+  async addFindings(fs: StoredFinding[]) {
+    for (const f of fs) await this.finding.set(f.id, { ...f, feed: 'all' });
+  }
+  async listFindings(q: FindingQuery) {
+    const limit = q.limit ?? 100;
+    const b = this.finding.query();
+    const idx = q.itemKey
+      ? b.index('by-item', { partition: [q.itemKey] })
+      : q.projectKey
+        ? b.index('by-project', { partition: [q.projectKey] })
+        : b.index('by-feed', { partition: ['all'] });
+    const r = await idx.sort(Sort.DESC).limit(limit).getMany();
+    return r.results.map((x) => x.value).filter((f) => !q.status || f.status === q.status);
+  }
+  async setFindingStatus(id: string, _itemKey: string, status: FindingStatus) {
+    const cur = await this.finding.get(id);
+    if (cur) await this.finding.set(id, { ...cur, status });
+  }
+  async deleteFindings(ids: string[]) {
+    for (const id of ids) await this.finding.delete(id);
+  }
+  async addAction(a: ActionRecord) {
+    await this.action.set(a.id, { ...a, feed: 'all' });
+  }
+  async listActions(projectKey?: string, limit = 100) {
+    const b = this.action.query();
+    const idx = projectKey ? b.index('by-project', { partition: [projectKey] }) : b.index('by-feed', { partition: ['all'] });
+    const r = await idx.sort(Sort.DESC).limit(limit).getMany();
+    return r.results.map((x) => x.value);
+  }
+  getKV<T>(key: string) {
+    return kvs.get<T>(key);
+  }
+  async setKV<T>(key: string, value: T) {
+    await kvs.set(key, value);
+  }
+  async delKV(key: string) {
+    await kvs.delete(key);
+  }
+  async getTaintedBy(sourceKey: string) {
+    return (await kvs.get<string[]>(`taintedBy:${sourceKey}`)) ?? [];
+  }
+  async setTaintedBy(sourceKey: string, items: string[]) {
+    if (items.length) await kvs.set(`taintedBy:${sourceKey}`, items);
+    else await kvs.delete(`taintedBy:${sourceKey}`);
+  }
+}
+
+// -------------------------------------------------------------------------------------
+export class MemoryStore implements Store {
+  trust = new Map<string, TrustRecord>();
+  findings = new Map<string, StoredFinding>();
+  actions: ActionRecord[] = [];
+  kv = new Map<string, unknown>();
+
+  async getTrust(k: string) {
+    const r = this.trust.get(k);
+    return r ? structuredClone(r) : undefined;
+  }
+  async putTrust(r: TrustRecord) {
+    this.trust.set(r.itemKey, structuredClone(r));
+  }
+  async listTrustByLabel(label: string, limit = 50) {
+    return [...this.trust.values()].filter((t) => t.label === label).slice(0, limit);
+  }
+  async addFindings(fs: StoredFinding[]) {
+    for (const f of fs) this.findings.set(f.id, structuredClone(f));
+  }
+  async listFindings(q: FindingQuery) {
+    return [...this.findings.values()]
+      .filter((f) => (!q.itemKey || f.itemKey === q.itemKey) && (!q.projectKey || f.projectKey === q.projectKey) && (!q.status || f.status === q.status))
+      .sort((a, b) => b.createdAt - a.createdAt)
+      .slice(0, q.limit ?? 100);
+  }
+  async setFindingStatus(id: string, _k: string, status: FindingStatus) {
+    const f = this.findings.get(id);
+    if (f) f.status = status;
+  }
+  async deleteFindings(ids: string[]) {
+    for (const id of ids) this.findings.delete(id);
+  }
+  async addAction(a: ActionRecord) {
+    this.actions.push(structuredClone(a));
+  }
+  async listActions(projectKey?: string, limit = 100) {
+    return this.actions.filter((a) => !projectKey || a.projectKey === projectKey).sort((a, b) => b.createdAt - a.createdAt).slice(0, limit);
+  }
+  async getKV<T>(k: string) {
+    return this.kv.get(k) as T | undefined;
+  }
+  async setKV<T>(k: string, v: T) {
+    this.kv.set(k, structuredClone(v));
+  }
+  async delKV(k: string) {
+    this.kv.delete(k);
+  }
+  async getTaintedBy(s: string) {
+    return (this.kv.get(`taintedBy:${s}`) as string[] | undefined) ?? [];
+  }
+  async setTaintedBy(s: string, items: string[]) {
+    if (items.length) this.kv.set(`taintedBy:${s}`, items);
+    else this.kv.delete(`taintedBy:${s}`);
+  }
+}

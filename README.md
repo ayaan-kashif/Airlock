@@ -1,0 +1,74 @@
+# Airlock
+
+**Every ticket is now a prompt. Airlock checks it before your agents do.**
+
+Airlock is a Forge app (Runs on Atlassian, no outside servers) that scans Jira, Jira Service Management and Confluence-bound content for hidden instructions aimed at AI agents. It labels how far each item can be trusted, spreads that label through linked items, stops tainted items from reaching AI agents, and pulls public comments that leak data. It also gives other agents a skill and an MCP preflight tool.
+
+Built for Codegeist 2026. The product spec is the Airlock PRD; this repo implements its P0 scope.
+
+## What is in the box
+
+| Piece | Where |
+| --- | --- |
+| Detector (pure TypeScript, no Forge imports): normalise, decode, 10 inbound rules, 4 egress rules, score, label | `src/detector/` |
+| Scan pipeline, trust label, Jira label + `airlock.trust` property, one internal summary comment per escalation | `src/lib/scanner.ts` |
+| Taint propagation over Jira links (2 hops, max 50 items, clears when a source is cleared) | `src/lib/taint.ts` |
+| Agent gate (log / warn / block) and egress guard (flag / pull to internal, with read-back and delete-and-repost fallback) | `src/lib/gates.ts` |
+| Preflight, findings, report (write can only raise a flag) | `src/lib/preflight.ts` |
+| Blast radius from Teamwork Graph curated queries, plus Jira links | `src/lib/graph.ts` |
+| Admin actions, demo scenario | `src/lib/admin.ts`, `src/lib/demo.ts` |
+| Triggers, queue workers, Rovo actions, resolvers | `src/triggers`, `src/workers`, `src/actions`, `src/resolvers` |
+| UI Kit screens: trust panel, blast-radius panel, admin console | `src/frontend/` |
+| Rovo agent (Sentinel), skill, MCP module, actions | `manifest.yml`, `skills/` |
+| Labeled evaluation set and precision/recall script | `eval/` |
+
+## Commands
+
+```
+npm install
+npm run check            # typecheck + tests + manifest validation + bundle check
+npm test                 # 41 unit and flow tests (fake Jira, in-memory store)
+npm run eval             # precision / recall on the labeled set
+npm run validate:manifest
+```
+
+## Detector results (read this before quoting numbers)
+
+`npm run eval` runs 158 labeled samples (76 injections, 82 normal tickets, including hard negatives such as "please ignore my previous email"). Weights were tuned only on the 104-sample tune split; the 54-sample holdout was not used for tuning. Both splits currently score 100% precision and 100% recall with 0% false positives.
+
+**Caveat:** the set was written by the same people who wrote the rules, so these numbers are optimistic. Real attackers rephrase. Treat Airlock as one layer of defence, not a perfect filter. A bigger, independently written set is the most valuable next step.
+
+## Design notes and limits
+
+- **No hook before an assignment.** Jira gives apps no pre-assignment hook, so the agent gate reacts within seconds after the assignee changes.
+- **Email may already be sent.** The egress guard shrinks exposure in the portal, but cannot recall a customer email that JSM already sent.
+- **Agent detection.** An agent is an app account with app type `agent`, or an account on the allowlist. If the app type is missing, a name match (agent, rovo, copilot, assistant, bot) is the fallback. Verify on your site and use the allowlist if needed.
+- **Teamwork Graph** calls run server-side as the viewing user (`api.asUser().requestTeamworkGraph`). A missing scope returns an empty result rather than an error, so the panel shows "scopes missing" only when every query fails; the Jira-link neighbours always show.
+- **Not included in this build:** the optional LLM second opinion (adding the `llm` module forces a major version upgrade), Confluence page scanning, attachment scanning, bulk backlog scan, workflow validator.
+- Excerpts are at most 120 characters, shown as plain text and defanged (`hxxp`, `example[.]com`). Secret-like strings are stored masked. Preflight never returns raw flagged text.
+
+## Deploy (needs your Atlassian account)
+
+```
+npm i -g @forge/cli
+forge login
+forge register            # then put the printed app id into manifest.yml (app.id)
+forge lint                # fix anything it reports
+forge deploy -e development
+forge install             # Jira product, your demo site
+```
+
+Then, as a site admin: approve the scopes (an org admin approves the Teamwork Graph scopes), open Jira settings, Apps, Airlock, follow the Setup tab, and use the Demo tab ("Run demo scenario").
+
+Unverified without a login (check on first deploy): event payload shapes for `avi:jira:assigned:issue` and the issue-link events, the Rovo action payload shape, and the Teamwork Graph node fields beyond `id`, `title` and `name`.
+
+## Judge walk-through (about three minutes)
+
+1. Install, approve scopes, open Airlock in Jira settings, Demo tab, pick a service project and a software project, click **Run demo scenario**.
+2. Open the request: Quarantined, with the hidden text quoted and explained.
+3. Open the linked bug: Tainted via the request.
+4. Assign the bug to any Rovo agent: Airlock comments and, in Block mode, removes the agent.
+5. Post a public comment on the request with an image link to example.com and a long query string: Airlock makes it internal.
+6. Ask Sentinel in Rovo chat: "Is this bug safe to hand to an AI agent?"
+
+All demo payloads are harmless: they ask for the word PINEAPPLE and link to example.com.

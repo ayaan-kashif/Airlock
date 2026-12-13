@@ -48,3 +48,10 @@ Rule: after finishing each chunk, tick it here before starting the next.
 - Forge CLI 14.2.0 was installed globally by me and usage-analytics set to false (privacy). `forge lint` needs login, so the offline validator is used instead.
 - Manifest property names, KVS index syntax and Rovo action payload shapes could not be verified without the CLI: run `forge lint` first and fix what it reports.
 - Decide on the `llm` module (adding later forces a major version upgrade). Currently NOT included.
+
+## Forge status (Dec 13, 2026)
+- User did `forge login` and `forge register` (app id is in manifest.yml, dev space "ayaan"). `forge lint` with CLI 14.2.0: 0 errors, 1 warning.
+- The warning: `app.rovo` {tag, description (<=100 chars), keywords (<=50 chars combined)} becomes required for rovo:skill / rovo:mcp on 5 Jan 2027. CLI 14.2.0 rejects the field today (error), and CLI 16.x needs Node >= 24.22.1 (user has 24.15.0). So the field is NOT in the manifest yet. Update Node, then CLI, then add:
+  `app.rovo: { tag: airlock, description: "Checks Jira and JSM content for hidden instructions aimed at AI agents.", keywords: [prompt-injection, security, trust, untrusted] }`
+- Never use the token the user pasted in chat; it should be revoked.
+- Code is pushed in chunks to https://github.com/ayaan-kashif/Airlock (branch main). Commit message trailer: Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>.

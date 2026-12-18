@@ -23,7 +23,8 @@ Jira made agents assignable, and researchers showed that tickets, links and file
 - Egress guard: a public JSM comment that carries a data-leaking link, a secret or an internal reference is switched to internal, with a read-back check and a delete-and-repost fallback.
 - Airlock Sentinel (read-only Rovo agent), a reusable "Handle untrusted content" skill, and an MCP module with preflight, findings and report tools.
 - Blast-radius panel built on Teamwork Graph curated queries, each neighbour shown with its Airlock label.
-- Admin console: findings feed, audit trail, per-project policy, rule switches, setup checklist, one-click demo.
+- Admin console: findings feed, audit trail with Undo for gate actions, per-project policy, rule switches, setup checklist, one-click demo.
+- Operations: a per-project scan flood cap (excess scans are delayed, never dropped) and a daily job that deletes findings and audit records after 90 days.
 
 ## How we built it
 A pure TypeScript detector (no Forge imports, so the same code runs in the app and in tests), Forge triggers feeding two queues with retry and a per-project flood cap, custom entities for findings, trust records and an audit trail, UI Kit screens, Rovo agent/skill/MCP modules, and Teamwork Graph curated queries called as the viewing user. No external servers: Runs on Atlassian.
@@ -35,15 +36,18 @@ A pure TypeScript detector (no Forge imports, so the same code runs in the app a
 - Keeping false positives low: words like "agent", "assistant" and "ignore previous email" are everyday support language.
 
 ## Accomplishments (be honest in the video)
-- 47 automated tests, including end-to-end flows against a fake Jira.
+- 52 automated tests, including end-to-end flows against a fake Jira.
 - Detector evaluation: 158 labeled samples score 100% precision and recall (tune and holdout), but that set was written alongside the rules. A second, later set of 60 paraphrased attacks and tricky normal tickets scored 60% recall and 13% false positives when measured blind; the rules were then generalised to 100% and 0%. Real-world recall will be lower. Airlock is one layer of defence, not a perfect filter.
 - Nothing leaves Atlassian.
 
 ## What's next
-Confluence and attachment scanning, workflow validators that stop an agent transition outright, an optional Forge LLM second opinion, Undo for gate actions, and a Marketplace listing.
+Confluence and attachment scanning, workflow validators that stop an agent transition outright, an optional Forge LLM second opinion, and a Marketplace listing.
 
 ## Built with
 Forge, TypeScript, UI Kit, Rovo, Teamwork Graph, MCP, Jira, Jira Service Management
+
+## Thumbnail
+`docs/media/thumbnail.png` (1200 x 900, 4:3). Source: `docs/media/thumbnail.html`.
 
 ## Links
 - Code: https://github.com/ayaan-kashif/Airlock

@@ -16,7 +16,8 @@ Built for Codegeist 2026. The product spec is the Airlock PRD; this repo impleme
 | Agent gate (log / warn / block) and egress guard (flag / pull to internal, with read-back and delete-and-repost fallback) | `src/lib/gates.ts` |
 | Preflight, findings, report (write can only raise a flag) | `src/lib/preflight.ts` |
 | Blast radius from Teamwork Graph curated queries, plus Jira links | `src/lib/graph.ts` |
-| Admin actions, demo scenario | `src/lib/admin.ts`, `src/lib/demo.ts` |
+| Admin actions (quarantine, not-a-threat, Undo of gate actions), demo scenario | `src/lib/admin.ts`, `src/lib/demo.ts` |
+| Per-project scan flood cap (120/min, delays not drops) and daily 90-day retention purge | `src/lib/rate.ts`, `src/lib/retention.ts` |
 | Triggers, queue workers, Rovo actions, resolvers | `src/triggers`, `src/workers`, `src/actions`, `src/resolvers` |
 | UI Kit screens: trust panel, blast-radius panel, admin console | `src/frontend/` |
 | Rovo agent (Sentinel), skill, MCP module, actions | `manifest.yml`, `skills/` |
@@ -27,8 +28,9 @@ Built for Codegeist 2026. The product spec is the Airlock PRD; this repo impleme
 ```
 npm install
 npm run check            # typecheck + tests + manifest validation + bundle check
-npm test                 # 41 unit and flow tests (fake Jira, in-memory store)
+npm test                 # 52 unit and flow tests (fake Jira, in-memory store)
 npm run eval             # precision / recall on the labeled set
+npx tsx eval/hard.ts     # second stress set (paraphrases, other languages, tricky normal tickets)
 npm run validate:manifest
 ```
 
@@ -47,22 +49,22 @@ npm run validate:manifest
 - **Agent detection.** An agent is an app account with app type `agent`, or an account on the allowlist. If the app type is missing, a name match (agent, rovo, copilot, assistant, bot) is the fallback. Verify on your site and use the allowlist if needed.
 - **Teamwork Graph** calls run server-side as the viewing user (`api.asUser().requestTeamworkGraph`). A missing scope returns an empty result rather than an error, so the panel shows "scopes missing" only when every query fails; the Jira-link neighbours always show.
 - **Not included in this build:** the optional LLM second opinion (adding the `llm` module forces a major version upgrade), Confluence page scanning, attachment scanning, bulk backlog scan, workflow validator.
+- **Undo.** In the admin Findings tab, an admin can undo an agent block (the agent is assigned back) or a comment made internal (made public again). Airlock remembers that decision and does not repeat the action. A deleted-and-reposted comment cannot be restored.
 - Excerpts are at most 120 characters, shown as plain text and defanged (`hxxp`, `example[.]com`). Secret-like strings are stored masked. Preflight never returns raw flagged text.
 
 ## Deploy (needs your Atlassian account)
 
+The Forge CLI is a local devDependency, so everything stays inside this folder:
+
 ```
-npm i -g @forge/cli
-forge login
-forge register            # then put the printed app id into manifest.yml (app.id)
-forge lint                # fix anything it reports
-forge deploy -e development
-forge install             # Jira product, your demo site
+npx forge login
+npx forge deploy -e production
+npx forge install -e production   # Jira, your site
 ```
 
 Then, as a site admin: approve the scopes (an org admin approves the Teamwork Graph scopes), open Jira settings, Apps, Airlock, follow the Setup tab, and use the Demo tab ("Run demo scenario").
 
-Unverified without a login (check on first deploy): event payload shapes for `avi:jira:assigned:issue` and the issue-link events, the Rovo action payload shape, and the Teamwork Graph node fields beyond `id`, `title` and `name`.
+Event payloads are parsed per the Forge docs (assignee in `changelog.to`, link ids at the top level; see `src/triggers/parse.ts` and its tests). Still to confirm on a live site: whether portal-created JSM requests fire the created event, and the Teamwork Graph node fields beyond `id`, `title` and `name`.
 
 ## Judge walk-through (about three minutes)
 

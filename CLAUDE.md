@@ -64,3 +64,10 @@ Rule: after finishing each chunk, tick it here before starting the next.
 ## Detector stress set (Dec 14)
 - `eval/hard.ts` (60 samples) was measured BLIND first: 60% recall, 13% FPR. Rules were then generalised (AI_CUE now needs address form or AI-specific word; "the" no longer qualifies R-01; exfil phrase needs clause start or AI cue; multilingual override; [system] markers). Now 100%/0%, guarded by test/stress.test.ts. Not blind anymore: write new samples before claiming numbers.
 - Trigger parsing fixed to documented shapes: assignee = changelog.to, actor = atlassianId, link events carry top-level sourceIssueId/destinationIssueId (ids, not keys). Pure parsers in src/triggers/parse.ts with tests.
+
+## Dec 19 (final push)
+- Added Undo (admin.action.undo; agent-unassign and egress-internal; KV allow-agent:/allow-comment:/undone: keys), 52 tests.
+- Dev and production deployed from the user terminal (app version 2.2.0). Production install link must be generated in the developer console (Distribution, sharing on).
+- Thumbnail at docs/media/thumbnail.png (rendered with headless Edge from thumbnail.html).
+- Still not verified live: browser pane is not signed in; forge logs empty because nothing has run on the site yet.
+- Outside-folder leftovers needed while logged in: %APPDATA%/@forge and %LOCALAPPDATA%/forge-cli-nodejs (CLI settings). Remove after submission: npx forge logout, then delete both.

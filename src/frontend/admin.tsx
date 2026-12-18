@@ -224,7 +224,6 @@ const Setup = () => {
 
 const App = () => (
   <Stack space="space.200">
-    <Heading size="large">Airlock</Heading>
     <Text>Every ticket is now a prompt. Airlock checks it before your agents do.</Text>
     <Tabs id="airlock-tabs">
       <TabList>

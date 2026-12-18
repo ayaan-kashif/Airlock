@@ -24,7 +24,7 @@ function retryFor(e: any, attempt: number) {
 
 export async function scanWorker(event: any, context?: any) {
   const job = bodyOf<Job>(event);
-  const attempt = Number(job.attempt ?? context?.retryContext?.retryData?.attempt ?? 0);
+  const attempt = Number(job.attempt ?? context?.retryContext?.retryData?.attempt ?? event?.retryContext?.retryData?.attempt ?? 0);
   const deps = makeDeps();
   try {
     // Flood cap: if a project is over its per-minute budget, retry shortly instead of exhausting the queue.
@@ -53,7 +53,7 @@ export async function scanWorker(event: any, context?: any) {
 
 export async function taintWorker(event: any, context?: any) {
   const job = bodyOf<TaintJob>(event);
-  const attempt = Number(job.attempt ?? context?.retryContext?.retryData?.attempt ?? 0);
+  const attempt = Number(job.attempt ?? context?.retryContext?.retryData?.attempt ?? event?.retryContext?.retryData?.attempt ?? 0);
   const deps = makeDeps();
   try {
     let sources: string[] = [];

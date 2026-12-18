@@ -45,6 +45,17 @@ export async function collect<T>(start: () => any, limit: number): Promise<T[]> 
   return out;
 }
 
+/**
+ * Forge entity attributes typed `integer` are 32-bit, so millisecond timestamps do not fit. The indexed time fields
+ * are stored as whole seconds and converted back to milliseconds on read.
+ */
+const toSec = (ms: number) => Math.floor(ms / 1000);
+const toMs = (s: number) => (s < 1e11 ? s * 1000 : s); // tolerate values already in ms
+export const trustIn = (r: TrustRecord) => ({ ...r, scannedAt: toSec(r.scannedAt), feed: 'all' });
+export const trustOut = (r: any): TrustRecord => { const { feed, ...rest } = r; return { ...rest, scannedAt: toMs(r.scannedAt) }; };
+export const timedIn = <T extends { createdAt: number }>(r: T) => ({ ...r, createdAt: toSec(r.createdAt), feed: 'all' });
+export const timedOut = <T extends { createdAt: number }>(r: any): T => { const { feed, ...rest } = r; return { ...rest, createdAt: toMs(r.createdAt) } as T; };
+
 export const uid = (): string => Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
 
 // -------------------------------------------------------------------------------------
@@ -62,16 +73,17 @@ export class ForgeStore implements Store {
   private action = kvs.entity<ActionRecord & { feed: string }>('action');
 
   async getTrust(itemKey: string) {
-    return this.trust.get(itemKey);
+    const r = await this.trust.get(itemKey);
+    return r ? trustOut(r) : undefined;
   }
   async putTrust(rec: TrustRecord) {
-    await this.trust.set(rec.itemKey, { ...rec, feed: 'all' });
+    await this.trust.set(rec.itemKey, trustIn(rec));
   }
   async listTrustByLabel(label: string, limit = 50) {
-    return collect<TrustRecord>(() => this.trust.query().index('by-label', { partition: [label] }).sort(Sort.DESC), limit);
+    return (await collect<any>(() => this.trust.query().index('by-label', { partition: [label] }).sort(Sort.DESC), limit)).map(trustOut);
   }
   async addFindings(fs: StoredFinding[]) {
-    for (const f of fs) await this.finding.set(f.id, { ...f, feed: 'all' });
+    for (const f of fs) await this.finding.set(f.id, timedIn(f));
   }
   async listFindings(q: FindingQuery) {
     const limit = q.limit ?? 100;
@@ -84,24 +96,24 @@ export class ForgeStore implements Store {
           : b.index('by-feed', { partition: ['all'] });
       return idx.sort(Sort.DESC);
     };
-    return (await collect<StoredFinding>(start, limit)).filter((f) => !q.status || f.status === q.status);
+    return (await collect<any>(start, limit)).map((x) => timedOut<StoredFinding>(x)).filter((f) => !q.status || f.status === q.status);
   }
   async setFindingStatus(id: string, _itemKey: string, status: FindingStatus) {
     const cur = await this.finding.get(id);
-    if (cur) await this.finding.set(id, { ...cur, status });
+    if (cur) await this.finding.set(id, { ...cur, status }); // stored shape kept as is
   }
   async deleteFindings(ids: string[]) {
     for (const id of ids) await this.finding.delete(id);
   }
   async addAction(a: ActionRecord) {
-    await this.action.set(a.id, { ...a, feed: 'all' });
+    await this.action.set(a.id, timedIn(a));
   }
   async listActions(projectKey?: string, limit = 100) {
     const start = () => {
       const b = this.action.query();
       return (projectKey ? b.index('by-project', { partition: [projectKey] }) : b.index('by-feed', { partition: ['all'] })).sort(Sort.DESC);
     };
-    return collect<ActionRecord>(start, limit);
+    return (await collect<any>(start, limit)).map((x) => timedOut<ActionRecord>(x));
   }
   getKV<T>(key: string) {
     return kvs.get<T>(key);
@@ -114,7 +126,7 @@ export class ForgeStore implements Store {
   }
   async purgeOlderThan(cutoff: number, limit = 500) {
     const old = async <T extends { id: string; createdAt: number }>(e: any) => {
-      return (await collect<T>(() => e.query().index('by-feed', { partition: ['all'] }).sort(Sort.ASC), limit)).filter((v) => v.createdAt < cutoff);
+      return (await collect<any>(() => e.query().index('by-feed', { partition: ['all'] }).sort(Sort.ASC), limit)).map((x) => timedOut<T>(x)).filter((v) => v.createdAt < cutoff);
     };
     const fs = await old<StoredFinding>(this.finding);
     const as = await old<ActionRecord>(this.action);

@@ -32,3 +32,15 @@ test('collect stops at the requested limit', async () => {
   assert.equal((await collect<number>(q.start, 120)).length, 120);
   assert.deepEqual(q.calls, [100, 20]);
 });
+
+test('indexed timestamps are stored as 32-bit seconds and read back as milliseconds', async () => {
+  const { timedIn, timedOut, trustIn, trustOut } = await import('../src/lib/store');
+  const ms = 1_797_634_796_529; // Dec 2026
+  const stored = timedIn({ id: 'a', createdAt: ms });
+  assert.ok(stored.createdAt < 2 ** 31, 'fits Forge integer');
+  assert.equal(timedOut<{ id: string; createdAt: number }>(stored).createdAt, Math.floor(ms / 1000) * 1000);
+  assert.equal((timedOut(stored) as any).feed, undefined);
+  const t = trustIn({ itemKey: 'X-1', scannedAt: ms } as any);
+  assert.ok(t.scannedAt < 2 ** 31);
+  assert.equal(trustOut(t).scannedAt, Math.floor(ms / 1000) * 1000);
+});

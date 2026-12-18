@@ -33,14 +33,10 @@ modules:
   consumer:
     - key: scan-consumer
       queue: scan-queue
-      resolver:
-        function: scan-worker
-        method: event-listener
+      function: scan-worker
     - key: taint-consumer
       queue: taint-queue
-      resolver:
-        function: taint-worker
-        method: event-listener
+      function: taint-worker
 
   scheduledTrigger:
     - key: airlock-retention
@@ -245,7 +241,7 @@ app:
           label:
             type: string
           scannedAt:
-            type: float
+            type: integer
         indexes:
           - name: by-label
             partition:
@@ -268,7 +264,7 @@ app:
           status:
             type: string
           createdAt:
-            type: float
+            type: integer
         indexes:
           - name: by-item
             partition:
@@ -299,7 +295,7 @@ app:
           feed:
             type: string
           createdAt:
-            type: float
+            type: integer
         indexes:
           - name: by-project
             partition:

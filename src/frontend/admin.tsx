@@ -207,6 +207,9 @@ const Setup = () => {
   const { call, err } = useCall();
   const [s, setS] = useState<any>(null);
   const [rovoOn, setRovoOn] = useState<boolean | null>(null);
+  const [tests, setTests] = useState<any[] | null>(null);
+  const [testing, setTesting] = useState(false);
+  const runTests = async () => { setTesting(true); const r = await call('admin.selftest'); setTests(Array.isArray(r) ? r : []); setTesting(false); };
   useEffect(() => { call('admin.setup').then(setS); rovo.isEnabled().then(setRovoOn).catch(() => setRovoOn(false)); }, [call]);
   if (!s) return <Stack><Err err={err} /><Loading /></Stack>;
   const ack = async (item: string, value: boolean) => { await call('admin.setup.ack', { item, value }); setS({ ...s, [item === 'mcp' ? 'mcpAck' : 'sentinelAck']: value }); };
@@ -218,6 +221,11 @@ const Setup = () => {
       <Box><Inline space="space.100">{mark(rovoOn)}<Text><Strong>Rovo available on this site.</Strong> Scanning, labels and gates work without Rovo.</Text></Inline></Box>
       <Box><Inline space="space.100">{mark(s.sentinelAck)}<Text><Strong>Sentinel's Work item surface is on</Strong> (Rovo Studio, Airlock Sentinel).</Text></Inline><Toggle isChecked={s.sentinelAck} onChange={() => ack('sentinel', !s.sentinelAck)} /></Box>
       <Box><Inline space="space.100">{mark(s.mcpAck)}<Text><Strong>MCP tools enabled</Strong> (Atlassian Administration, Apps, Sites, Connected apps, Airlock). Needed only for the MCP demo.</Text></Inline><Toggle isChecked={s.mcpAck} onChange={() => ack('mcp', !s.mcpAck)} /></Box>
+      <Heading size="small">Platform self-test</Heading>
+      <Text>Checks that storage and the scan queue work on this site.</Text>
+      <Box><Button isDisabled={testing} onClick={runTests}>Run self-test</Button></Box>
+      {testing ? <Loading /> : null}
+      {tests ? tests.map((t: any) => <Box key={t.name}><Inline space="space.100">{mark(t.ok)}<Text><Strong>{t.name}</Strong> {t.detail}</Text></Inline></Box>) : null}
     </Stack>
   );
 };

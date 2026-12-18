@@ -9,6 +9,7 @@ import { runTaint } from '../lib/taint';
 import { getPolicy } from '../lib/store';
 import type { TrustRecord } from '../lib/model';
 import { isItemKey, makeDeps } from '../runtime';
+import { selfTest } from '../lib/selftest';
 
 const resolver = new Resolver();
 
@@ -203,6 +204,11 @@ resolver.define('admin.setup', async (req: any) => {
   }
   return { graph, mcpAck: !!ack.mcp, sentinelAck: !!ack.sentinel };
 });
+resolver.define('admin.selftest', async () => {
+  await requireAdmin();
+  return selfTest();
+});
+
 resolver.define('admin.setup.ack', async (req: any) => {
   await requireAdmin();
   const { item, value } = req.payload ?? {};

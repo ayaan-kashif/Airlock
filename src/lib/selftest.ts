@@ -38,7 +38,15 @@ export async function selfTest(): Promise<CheckResult[]> {
   await check('entity: + data array', () => finding.set('selftest6', { ...base, data: [1, 2] }));
   await check('entity: + data with empty string', () => finding.set('selftest8', { ...base, data: { a: '' } }));
   await check('entity: + data with null', () => finding.set('selftest9', { ...base, data: { a: null } }));
-  await check('entity: + undeclared attribute', () => finding.set('selftest7', { ...base, extra: 'x' }));
+  // Forge rejects attributes not declared in the manifest; Airlock relies on that staying true, so a rejection passes.
+  await check('entity: undeclared attribute is rejected (expected)', async () => {
+    try {
+      await finding.set('selftest7', { ...base, extra: 'x' });
+    } catch {
+      return 'rejected as expected';
+    }
+    throw new Error('accepted an undeclared attribute');
+  });
   for (const k of ['selftest1', 'selftest2', 'selftest3', 'selftest4', 'selftest5', 'selftest6', 'selftest7', 'selftest8', 'selftest9']) await finding.delete(k).catch(() => {});
   await check('queue: push no-op job', () => new Queue({ key: 'scan-queue' }).push({ body: { kind: 'noop' } }));
   await check('queue: push gate-shaped job', () => new Queue({ key: 'scan-queue' }).push({ body: { kind: 'noop', itemKey: 'SELFTEST-1', assigneeId: 'x' } }));

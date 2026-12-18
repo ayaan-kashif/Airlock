@@ -1,0 +1,43 @@
+1
+00:00:00,000 --> 00:00:15,142
+In Jira, every ticket is now a prompt. AI agents like Rovo read tickets, comments and links, and anyone can write them, including outside customers. Airlock checks that content before your agents do.
+
+2
+00:00:15,842 --> 00:00:28,379
+Security researchers have already shown that hidden text in a support ticket can steer an AI agent into leaking data. A person sees a normal request. The agent sees instructions.
+
+3
+00:00:29,079 --> 00:00:41,531
+Airlock is a Forge app that runs entirely on Atlassian. From its admin page, an admin can create a harmless demo: a customer request with hidden text, and a linked bug.
+
+4
+00:00:42,231 --> 00:00:57,613
+Here is the request. A person sees an ordinary login problem. Airlock labels it Quarantined, with a score of one hundred out of one hundred: it was written by an outside customer, and it hides instructions in white text.
+
+5
+00:00:58,313 --> 00:01:13,795
+Airlock explains every finding in plain words. Here: a data carrying link, an exfiltration request, and an instruction override, each with a short, defanged excerpt, so nobody has to open the raw payload.
+
+6
+00:01:14,495 --> 00:01:26,007
+The bug that was escalated from this request is marked as tainted, because Airlock follows trust through linked work items. An agent cannot be handed the same problem one hop away.
+
+7
+00:01:26,707 --> 00:01:43,888
+Now someone hands the tainted bug to an automation account that the admin has put on Airlock's agent list. In block mode, Airlock removes it within seconds, restores the previous assignee, and leaves a note explaining why, so a person reviews the item first.
+
+8
+00:01:44,588 --> 00:02:00,560
+The admin console sums it up: what is quarantined, which rules fired, and every action Airlock took. Admins also get per project policies, rule switches, an audit trail with undo, and a self test for the platform.
+
+9
+00:02:01,260 --> 00:02:17,177
+Airlock also lets other agents check first. It ships a read only Rovo agent called Sentinel, a reusable skill, and an M C P preflight tool. A blast radius panel uses the Teamwork Graph to show what a tainted item touches.
+
+10
+00:02:17,877 --> 00:02:36,963
+We tested the detector honestly. On a blind stress test it first caught only sixty percent of paraphrased attacks. After generalising the rules it catches all of them with no false alarms. But real attackers rephrase, so Airlock is one layer of defence, not a silver bullet.
+
+11
+00:02:37,663 --> 00:02:44,066
+Airlock. Every ticket is now a prompt. Check it before your agents do.

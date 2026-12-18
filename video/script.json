@@ -1,0 +1,57 @@
+[
+  {
+    "id": "s01",
+    "image": "cards/c01.png",
+    "text": "In Jira, every ticket is now a prompt. AI agents like Rovo read tickets, comments and links, and anyone can write them, including outside customers. Airlock checks that content before your agents do."
+  },
+  {
+    "id": "s02",
+    "image": "cards/c02.png",
+    "text": "Security researchers have already shown that hidden text in a support ticket can steer an AI agent into leaking data. A person sees a normal request. The agent sees instructions."
+  },
+  {
+    "id": "s03",
+    "image": "shots/s03.jpg",
+    "text": "Airlock is a Forge app that runs entirely on Atlassian. From its admin page, an admin can create a harmless demo: a customer request with hidden text, and a linked bug."
+  },
+  {
+    "id": "s04",
+    "image": "shots/s04.jpg",
+    "text": "Here is the request. A person sees an ordinary login problem. Airlock labels it Quarantined, with a score of one hundred out of one hundred: it was written by an outside customer, and it hides instructions in white text."
+  },
+  {
+    "id": "s04b",
+    "image": "shots/s04b.jpg",
+    "text": "Airlock explains every finding in plain words. Here: a data carrying link, an exfiltration request, and an instruction override, each with a short, defanged excerpt, so nobody has to open the raw payload."
+  },
+  {
+    "id": "s05",
+    "image": "shots/s05.jpg",
+    "text": "The bug that was escalated from this request is marked as tainted, because Airlock follows trust through linked work items. An agent cannot be handed the same problem one hop away."
+  },
+  {
+    "id": "s06",
+    "image": "shots/s06.jpg",
+    "text": "Now someone hands the tainted bug to an automation account that the admin has put on Airlock's agent list. In block mode, Airlock removes it within seconds, restores the previous assignee, and leaves a note explaining why, so a person reviews the item first."
+  },
+  {
+    "id": "s07",
+    "image": "shots/s07.jpg",
+    "text": "The admin console sums it up: what is quarantined, which rules fired, and every action Airlock took. Admins also get per project policies, rule switches, an audit trail with undo, and a self test for the platform."
+  },
+  {
+    "id": "s08",
+    "image": "cards/c08.png",
+    "text": "Airlock also lets other agents check first. It ships a read only Rovo agent called Sentinel, a reusable skill, and an M C P preflight tool. A blast radius panel uses the Teamwork Graph to show what a tainted item touches."
+  },
+  {
+    "id": "s09",
+    "image": "cards/c09.png",
+    "text": "We tested the detector honestly. On a blind stress test it first caught only sixty percent of paraphrased attacks. After generalising the rules it catches all of them with no false alarms. But real attackers rephrase, so Airlock is one layer of defence, not a silver bullet."
+  },
+  {
+    "id": "s10",
+    "image": "cards/c10.png",
+    "text": "Airlock. Every ticket is now a prompt. Check it before your agents do."
+  }
+]

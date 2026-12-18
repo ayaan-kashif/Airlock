@@ -5,7 +5,7 @@ const cards = {
   c01: { tag: 'Codegeist 2026 · Forge app for Jira & JSM', title: 'Airlock', sub: 'Every ticket is now a prompt.<br>Airlock checks it before your AI agents do.' },
   c02: { tag: 'The problem', title: 'Agents read what anyone can write', sub: 'Customers write tickets. AI agents read them.<br>Hidden text in a ticket can steer an agent into leaking data.' },
   c08: { tag: 'Beyond Jira screens', title: 'Agents can check first', sub: 'Airlock Sentinel (read-only Rovo agent) · a reusable skill<br>MCP preflight tool · Teamwork Graph blast radius' },
-  c09: { tag: 'Honest results', title: 'One layer, not a silver bullet', sub: 'Blind stress test: 60% recall at first → 100%, 0 false alarms after fixes.<br>Real attackers rephrase. 55 automated tests. Runs on Atlassian.' },
+  c09: { tag: 'Honest results', title: 'One layer, not a silver bullet', sub: 'Blind stress test: 60% recall at first → 100%, 0 false alarms after fixes.<br>Real attackers rephrase. 57 automated tests, tested live on Jira. Runs on Atlassian.' },
   c10: { tag: 'github.com/ayaan-kashif/Airlock', title: 'Airlock', sub: 'Every ticket is now a prompt.<br>Check it before your agents do.' },
 };
 const css = `html,body{margin:0;width:1280px;height:720px;overflow:hidden}body{background:#0B1F3A;font-family:"Segoe UI",Arial,sans-serif;color:#fff;position:relative}

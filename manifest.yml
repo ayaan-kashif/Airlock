@@ -245,7 +245,7 @@ app:
           label:
             type: string
           scannedAt:
-            type: integer
+            type: float
         indexes:
           - name: by-label
             partition:
@@ -268,7 +268,7 @@ app:
           status:
             type: string
           createdAt:
-            type: integer
+            type: float
         indexes:
           - name: by-item
             partition:
@@ -299,7 +299,7 @@ app:
           feed:
             type: string
           createdAt:
-            type: integer
+            type: float
         indexes:
           - name: by-project
             partition:

@@ -87,3 +87,30 @@ export async function savePolicy(store: Store, scope: string, patch: Partial<Pol
 }
 
 export { isRisky };
+
+export const UNDOABLE = ['agent-unassign', 'egress-internal'] as const;
+
+/**
+ * Admin only (caller checks). Reverses an automatic gate action and remembers the decision so the gate does not
+ * immediately repeat it: a blocked agent is assigned back, a comment made internal is made public again.
+ * A deleted-and-reposted comment cannot be restored, so `egress-repost` is not undoable.
+ */
+export async function undoAction(deps: Deps, actionId: string, actor: string): Promise<{ ok: true; kind: string }> {
+  const a = (await deps.store.listActions(undefined, 500)).find((x) => x.id === actionId);
+  if (!a) throw new Error('Action not found.');
+  if (!(UNDOABLE as readonly string[]).includes(a.kind)) throw new Error('This action cannot be undone.');
+  if (await deps.store.getKV(`undone:${a.id}`)) throw new Error('This action was already undone.');
+  const before = (a.before ?? {}) as { assignee?: string; commentId?: string };
+  if (a.kind === 'agent-unassign') {
+    if (!before.assignee) throw new Error('No assignee recorded.');
+    await deps.store.setKV(`allow-agent:${a.itemKey}:${before.assignee}`, { by: actor, at: deps.now() });
+    await deps.jira.assign(a.itemKey, before.assignee);
+  } else {
+    if (!before.commentId) throw new Error('No comment recorded.');
+    await deps.store.setKV(`allow-comment:${before.commentId}`, { by: actor, at: deps.now() });
+    await deps.jira.setCommentPublic(a.itemKey, before.commentId);
+  }
+  await deps.store.setKV(`undone:${a.id}`, true);
+  await audit(deps, a.itemKey, a.projectKey, 'undo', actor, { actionId: a.id, kind: a.kind }, before);
+  return { ok: true, kind: a.kind };
+}

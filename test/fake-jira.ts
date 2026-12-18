@@ -91,6 +91,9 @@ export class FakeJira implements JiraApi {
     const c = this.comments.get(k)!.find((x) => x.id === id)!;
     c.internal = true;
   }
+  async setCommentPublic(k: string, id: string) {
+    this.comments.get(k)!.find((x) => x.id === id)!.internal = false;
+  }
   async deleteComment(k: string, id: string) {
     this.comments.set(k, (this.comments.get(k) ?? []).filter((c) => c.id !== id));
   }

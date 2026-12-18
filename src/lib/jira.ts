@@ -58,6 +58,7 @@ export interface JiraApi {
   assign(key: string, accountId: string | null): Promise<void>;
   getProjectLead(projectKey: string): Promise<JiraUser | undefined>;
   setCommentInternal(issueKey: string, commentId: string): Promise<void>;
+  setCommentPublic(issueKey: string, commentId: string): Promise<void>;
   deleteComment(issueKey: string, commentId: string): Promise<void>;
   createIssue(args: { projectKey: string; issueType: string; summary: string; description: AdfNode }): Promise<string>;
   linkIssues(inwardKey: string, outwardKey: string, linkType?: string): Promise<void>;
@@ -241,6 +242,14 @@ export class ForgeJira implements JiraApi {
       body: JSON.stringify({ internal: true }),
     });
     await j(r, 'setCommentInternal');
+  }
+  async setCommentPublic(issueKey: string, commentId: string) {
+    const r = await this.asApp().requestJira(route`/rest/api/3/comment/${commentId}/properties/sd.public.comment`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ internal: false }),
+    });
+    await j(r, 'setCommentPublic');
   }
   async deleteComment(issueKey: string, commentId: string) {
     const r = await this.asApp().requestJira(route`/rest/api/3/issue/${issueKey}/comment/${commentId}`, { method: 'DELETE' });

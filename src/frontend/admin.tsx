@@ -56,6 +56,7 @@ const Feed = () => {
   useEffect(() => { call('admin.rules').then((r: any) => setRules(r ?? [])); }, [call]);
 
   const review = async (f: any, status: string) => { await call('admin.finding.review', { id: f.id, itemKey: f.itemKey, status }); await load(); };
+  const undo = async (id: string) => { await call('admin.action.undo', { id }); await load(); };
 
   return (
     <Stack space="space.150">
@@ -88,8 +89,14 @@ const Feed = () => {
       <Heading size="small">Audit trail</Heading>
       {d && d.actions.length ? (
         <DynamicTable
-          head={{ cells: ['Time', 'Item', 'Action', 'Actor', 'Before', 'After'].map((c) => ({ key: c, content: c })) }}
-          rows={d.actions.map((a: any) => ({ key: a.id, cells: [timeAgo(a.time), a.itemKey, a.kind, a.actor, a.before, a.after].map((c, i) => ({ key: String(i), content: String(c ?? '') })) }))}
+          head={{ cells: ['Time', 'Item', 'Action', 'Actor', 'Before', 'After', ''].map((c, i) => ({ key: String(i), content: c })) }}
+          rows={d.actions.map((a: any) => ({
+            key: a.id,
+            cells: [
+              ...[timeAgo(a.time), a.itemKey, a.kind, a.actor, a.before, a.after].map((c, i) => ({ key: String(i), content: String(c ?? '') })),
+              { key: 'u', content: a.undoable ? (a.undone ? <Lozenge>Undone</Lozenge> : <Button spacing="compact" onClick={() => undo(a.id)}>Undo</Button>) : '' },
+            ],
+          }))}
         />
       ) : <Text>No actions recorded yet.</Text>}
     </Stack>

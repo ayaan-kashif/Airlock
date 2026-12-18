@@ -59,6 +59,8 @@ export async function agentGate(deps: Deps, args: { itemKey: string; assigneeId:
   }
   const risk = assessRisk(rec, policy);
   if (!risk.risky) return { agent: true, risky: false, action: 'none' };
+  // An admin used Undo on an earlier block for this agent on this item: respect that decision.
+  if (await deps.store.getKV(`allow-agent:${args.itemKey}:${args.assigneeId}`)) return { agent: true, risky: true, action: 'none' };
 
   // Quarantined items are blocked in every mode except log-only; indirect taint can be relaxed to a warning.
   let mode: Mode = policy.mode;
@@ -111,6 +113,7 @@ export async function egressGuard(deps: Deps, args: { itemKey: string; commentId
   if (issue.projectTypeKey !== 'service_desk') return { checked: false, score: 0, action: 'none' };
   const comment = await deps.jira.getComment(args.itemKey, args.commentId);
   if (comment.internal) return { checked: false, score: 0, action: 'none' };
+  if (await deps.store.getKV(`allow-comment:${args.commentId}`)) return { checked: false, score: 0, action: 'none' };
   const policy = await getPolicy(deps.store, issue.projectKey);
   if (policy.egress === 'off') return { checked: false, score: 0, action: 'none' };
 

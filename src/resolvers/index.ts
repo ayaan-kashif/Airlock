@@ -2,7 +2,7 @@ import Resolver from '@forge/resolver';
 import api, { route } from '@forge/api';
 import { defang } from '../detector';
 import { blastRadius } from '../lib/graph';
-import { markNotThreat, overview, quarantine, rescan, savePolicy, SETTINGS_RULES } from '../lib/admin';
+import { markNotThreat, undoAction, UNDOABLE, overview, quarantine, rescan, savePolicy, SETTINGS_RULES } from '../lib/admin';
 import { getDemo, removeDemo, runDemo } from '../lib/demo';
 import { scanItem } from '../lib/scanner';
 import { runTaint } from '../lib/taint';
@@ -112,8 +112,16 @@ resolver.define('admin.feed', async (req: any) => {
     if (label && l !== label) continue;
     rows.push({ id: f.id, time: f.createdAt, itemKey: f.itemKey, projectKey: f.projectKey, label: l, ruleId: f.ruleId, name: f.name, origin: f.origin, status: f.status, excerpt: defang(f.excerpt), reason: f.reason });
   }
-  const actions = (await deps.store.listActions(project || undefined, 50)).map((a) => ({ id: a.id, time: a.createdAt, itemKey: a.itemKey, kind: a.kind, actor: a.actor, before: JSON.stringify(a.before), after: JSON.stringify(a.after) }));
+  const actions = (await deps.store.listActions(project || undefined, 50)).map((a) => ({ id: a.id, time: a.createdAt, itemKey: a.itemKey, kind: a.kind, undoable: (UNDOABLE as readonly string[]).includes(a.kind), actor: a.actor, before: JSON.stringify(a.before), after: JSON.stringify(a.after) }));
+  for (const a of actions as any[]) if (a.undoable) a.undone = Boolean(await deps.store.getKV(`undone:${a.id}`));
   return { rows: rows.slice(0, 100), actions };
+});
+
+resolver.define('admin.action.undo', async (req: any) => {
+  await requireAdmin();
+  const id = String(req?.payload?.id ?? '');
+  if (!id) throw new Error('Bad request.');
+  return undoAction(makeDeps(), id, String(req?.context?.accountId ?? 'admin'));
 });
 
 resolver.define('admin.finding.review', async (req: any) => {

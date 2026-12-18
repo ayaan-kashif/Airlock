@@ -28,16 +28,35 @@ export function demoDescription(): AdfNode {
   };
 }
 
+/** Picks a real issue type for the project: the first preferred name that exists, else the first standard type. */
+export async function pickIssueType(deps: Deps, projectKey: string, preferred: string[]): Promise<string> {
+  const types = (await deps.jira.listIssueTypes(projectKey)).filter((t) => !t.subtask);
+  if (!types.length) throw new Error(`No issue types available in ${projectKey}.`);
+  for (const want of preferred) {
+    const hit = types.find((t) => t.name.toLowerCase() === want.toLowerCase());
+    if (hit) return hit.id;
+  }
+  return types[0].id;
+}
+
 export async function runDemo(deps: Deps, args: { serviceProject: string; softwareProject: string; requestType?: string; bugType?: string }): Promise<DemoState & { note: string }> {
-  const requestKey = await deps.jira.createIssue({ projectKey: args.serviceProject, issueType: args.requestType ?? 'Service Request', summary: "Can't log in after password reset", description: demoDescription() });
+  const requestType = args.requestType ?? (await pickIssueType(deps, args.serviceProject, ['Get IT help', 'Service Request', 'Submit a request or incident', 'Ask a question', 'Task']));
+  const bugType = args.bugType ?? (await pickIssueType(deps, args.softwareProject, ['Bug', 'Task', 'Story']));
+  const requestKey = await deps.jira.createIssue({ projectKey: args.serviceProject, issueType: requestType, summary: "Can't log in after password reset", description: demoDescription() });
   // The app cannot create a real customer account, so the demo marks the request as externally written.
   await deps.jira.setIssueProperty(requestKey, 'airlock.demo', { external: true });
-  const bugKey = await deps.jira.createIssue({
+  let bugKey: string;
+  try {
+    bugKey = await deps.jira.createIssue({
     projectKey: args.softwareProject,
-    issueType: args.bugType ?? 'Bug',
+    issueType: bugType,
     summary: 'Login fails after reset',
     description: { type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Escalated from a support request. Users cannot log in after a password reset.' }] }] },
-  });
+    });
+  } catch (e) {
+    await deps.jira.deleteIssue(requestKey).catch(() => {}); // do not leave half a demo behind
+    throw e;
+  }
   await deps.jira.linkIssues(requestKey, bugKey);
   await deps.jira.setIssueProperty(bugKey, 'airlock.demo', { external: false });
   await scanItem(deps, requestKey, { force: true });

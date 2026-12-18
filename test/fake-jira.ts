@@ -114,6 +114,10 @@ export class FakeJira implements JiraApi {
   async listProjects() {
     return [];
   }
+  issueTypes = new Map<string, Array<{ id: string; name: string; subtask: boolean }>>();
+  async listIssueTypes(p: string) {
+    return this.issueTypes.get(p) ?? [{ id: '1', name: p === 'SUP' ? 'Service Request' : 'Bug', subtask: false }];
+  }
   async canView() {
     return true;
   }

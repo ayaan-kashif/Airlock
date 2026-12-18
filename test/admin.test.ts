@@ -148,3 +148,15 @@ test('taint run is capped at 50 items and records a finding', async () => {
   assert.ok(run.limitHit);
   assert.ok((await store.listFindings({ itemKey: 'SUP-1' })).some((f) => f.ruleId === 'TAINT-LIMIT'));
 });
+
+test('demo picks issue types that exist in the chosen projects', async () => {
+  const { FakeJira } = await import('./fake-jira');
+  const { MemoryStore } = await import('../src/lib/store');
+  const { pickIssueType } = await import('../src/lib/demo');
+  const jira = new FakeJira();
+  jira.issueTypes.set('ITS', [{ id: '10', name: 'Sub', subtask: true }, { id: '11', name: 'Get IT help', subtask: false }, { id: '12', name: 'Task', subtask: false }]);
+  jira.issueTypes.set('PLAT', [{ id: '20', name: 'Story', subtask: false }]);
+  const deps = { jira, store: new MemoryStore(), now: () => 0, log: () => {} };
+  assert.equal(await pickIssueType(deps, 'ITS', ['Service Request', 'Get IT help']), '11');
+  assert.equal(await pickIssueType(deps, 'PLAT', ['Bug', 'Task']), '20');
+});

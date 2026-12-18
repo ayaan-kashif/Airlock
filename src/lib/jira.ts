@@ -65,6 +65,7 @@ export interface JiraApi {
   deleteIssue(key: string): Promise<void>;
   searchByLabel(label: string, max?: number): Promise<string[]>;
   listProjects(): Promise<Array<{ key: string; name: string; typeKey: string }>>;
+  listIssueTypes(projectKey: string): Promise<Array<{ id: string; name: string; subtask: boolean }>>;
   canView(key: string): Promise<boolean>;
 }
 
@@ -259,7 +260,7 @@ export class ForgeJira implements JiraApi {
     const r = await this.asApp().requestJira(route`/rest/api/3/issue`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ fields: { project: { key: a.projectKey }, issuetype: { name: a.issueType }, summary: a.summary, description: a.description } }),
+      body: JSON.stringify({ fields: { project: { key: a.projectKey }, issuetype: /^\d+$/.test(a.issueType) ? { id: a.issueType } : { name: a.issueType }, summary: a.summary, description: a.description } }),
     });
     const d: any = await j(r, 'createIssue');
     return String(d.key);
@@ -286,6 +287,11 @@ export class ForgeJira implements JiraApi {
     const r = await this.asApp().requestJira(route`/rest/api/3/project/search?maxResults=100`);
     const d: any = await j(r, 'projects');
     return (d.values ?? []).map((p: any) => ({ key: p.key, name: p.name, typeKey: p.projectTypeKey }));
+  }
+  async listIssueTypes(projectKey: string) {
+    const r = await this.asApp().requestJira(route`/rest/api/3/issue/createmeta/${projectKey}/issuetypes?maxResults=50`);
+    const d: any = await j(r, 'issueTypes');
+    return ((d.issueTypes ?? d.values ?? []) as any[]).map((t) => ({ id: String(t.id), name: String(t.name), subtask: Boolean(t.subtask) }));
   }
   async canView(key: string) {
     const r = await api.asUser().requestJira(route`/rest/api/3/issue/${key}?fields=summary`);

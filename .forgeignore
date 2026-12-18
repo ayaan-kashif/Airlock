@@ -1,0 +1,9 @@
+# Not part of the app: keep Forge packaging small and fast
+video/
+docs/
+eval/
+test/
+scripts/
+.npm-cache/
+node_modules/ffmpeg-static/
+node_modules/@forge/cli/

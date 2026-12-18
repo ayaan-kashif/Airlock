@@ -3,3 +3,7 @@ node_modules
 *.log
 .env
 .npm-cache
+video/shots/
+video/audio/
+video/out/
+video/cards/*.png

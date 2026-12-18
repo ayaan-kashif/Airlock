@@ -260,7 +260,7 @@ export class ForgeJira implements JiraApi {
     const r = await this.asApp().requestJira(route`/rest/api/3/issue`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ fields: { project: { key: a.projectKey }, issuetype: /^\d+$/.test(a.issueType) ? { id: a.issueType } : { name: a.issueType }, summary: a.summary, description: a.description } }),
+      body: JSON.stringify({ fields: { project: { key: a.projectKey }, issuetype: /^\d+$/.test(a.issueType) ? { id: a.issueType } : { name: a.issueType }, summary: a.summary, description: { version: 1, ...(a.description as object) } } }),
     });
     const d: any = await j(r, 'createIssue');
     return String(d.key);

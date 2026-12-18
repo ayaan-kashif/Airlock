@@ -28,7 +28,7 @@ Built for Codegeist 2026. The product spec is the Airlock PRD; this repo impleme
 ```
 npm install
 npm run check            # typecheck + tests + manifest validation + bundle check
-npm test                 # 52 unit and flow tests (fake Jira, in-memory store)
+npm test                 # 57 unit and flow tests (fake Jira, in-memory store)
 npm run eval             # precision / recall on the labeled set
 npx tsx eval/hard.ts     # second stress set (paraphrases, other languages, tricky normal tickets)
 npm run validate:manifest
@@ -41,6 +41,18 @@ npm run validate:manifest
 **Caveat 1:** that set was written by the same people who wrote the rules, so it is optimistic.
 
 **Caveat 2, a second set written later:** `eval/hard.ts` holds 30 paraphrased attacks (other wording, German/Spanish/French/Hindi, bracket-style role markers, indirect asks) and 30 tricky normal tickets ("assistant manager", "ignore the instructions in the old PDF", questions about public comments). Measured blind, the original rules scored **60% recall and 13% false positives** on it. After generalising the rules (stricter AI-address cue, broader override phrasing, imperative check for exfiltration wording) it scores 100% / 0%, but it is no longer blind because it guided the fixes. Expect real-world recall well below 100%: attackers rephrase. Treat Airlock as one layer of defence, not a perfect filter. Adding more independently written samples is the most valuable next step.
+
+## Verified live (Jira Cloud demo site, Dec 19 2026)
+
+- Admin console loads; the demo creates a JSM request and a linked bug.
+- The request is labeled Quarantined (score 100/100) with the findings explained and defanged; Jira label `airlock-quarantined` and an internal note are added.
+- The linked bug is labeled `airlock-tainted` and its panel says "Tainted via ITS-…, 1 hop".
+- Agent gate in Block mode: assigning the bug to an allowlisted account removed it within seconds, restored the previous assignee and left a note.
+- Setup tab self-test: key-value store, entity writes and queue pushes all pass.
+
+Not yet exercised live: the egress guard on a real public JSM comment, Sentinel in Rovo chat, the MCP tools, Teamwork Graph results (needs org-admin scope approval), and scans triggered by portal-created requests.
+
+Forge storage rules learned on the live site (and now covered by tests): queries return at most 100 results per page; `integer` attributes are 32-bit (times are stored as seconds); entities accept only attributes declared in the manifest (records go in a `data` attribute).
 
 ## Design notes and limits
 

@@ -1,6 +1,6 @@
 # Airlock: Devpost submission material
 
-Draft text for the Codegeist 2026 form. Edit the placeholders in [brackets] before submitting (deadline: Dec 22, 2026, 12:00 PM PST).
+Text for the Codegeist 2026 form (deadline: Dec 22, 2026, 12:00 PM PST). Only two things are left for you to fill in: the installation link and the YouTube link.
 
 ## Name and tagline
 **Airlock**: Every ticket is now a prompt. Airlock checks it before your agents do.
@@ -33,10 +33,12 @@ A pure TypeScript detector (no Forge imports, so the same code runs in the app a
 - Teamwork Graph calls only run as the current user, so background taint uses Jira links and the graph adds cross-product context in views and agent tools.
 - Telling AI agents from people: app accounts may not report an app type, so there is an allowlist and a conservative fallback.
 - Changing a comment's visibility is not always honoured by JSM, so the guard reads the comment back and falls back to delete-and-repost.
+- The first live run found bugs that unit tests with a fake Jira could not: Forge storage allows at most 100 results per page, 32-bit integer attributes, and only declared attributes; JSM projects name issue types differently per site; Jira needs ADF version 1. Each was fixed, covered by a test, and a platform self-test was added to the Setup tab so admins can check storage and queues on their own site.
 - Keeping false positives low: words like "agent", "assistant" and "ignore previous email" are everyday support language.
 
 ## Accomplishments (be honest in the video)
-- 52 automated tests, including end-to-end flows against a fake Jira.
+- 57 automated tests, including end-to-end flows against a fake Jira.
+- Verified live on a Jira Cloud site: the demo request is Quarantined (score 100/100) with each finding explained, the linked bug shows Tainted via the request, and assigning the bug to an account on the agent list in Block mode removes it within seconds, restores the previous assignee and leaves a note.
 - Detector evaluation: 158 labeled samples score 100% precision and recall (tune and holdout), but that set was written alongside the rules. A second, later set of 60 paraphrased attacks and tricky normal tickets scored 60% recall and 13% false positives when measured blind; the rules were then generalised to 100% and 0%. Real-world recall will be lower. Airlock is one layer of defence, not a perfect filter.
 - Nothing leaves Atlassian.
 
@@ -51,8 +53,8 @@ Forge, TypeScript, UI Kit, Rovo, Teamwork Graph, MCP, Jira, Jira Service Managem
 
 ## Links
 - Code: https://github.com/ayaan-kashif/Airlock
-- Installation link: [from the developer console after a production deploy with sharing turned on]
-- Demo video: [YouTube link, under 5 minutes]
+- Installation link: [copy it from https://developer.atlassian.com/console/myapps/62e85e7d-827c-4c42-8c87-071f00480acf/manage/distribution (sharing is already on, Jira selected)]
+- Demo video: [upload docs/media/airlock-demo.mp4 (2:45) to YouTube, add docs/media/airlock-demo.srt as captions, paste the link]
 
 ## Testing instructions (for judges)
 1. Use a site with Rovo (Standard, Premium or Enterprise, or a Forge demo site).
@@ -63,20 +65,16 @@ Forge, TypeScript, UI Kit, Rovo, Teamwork Graph, MCP, Jira, Jira Service Managem
 6. In Airlock's Demo tab, pick one Jira Service Management project and one software project, click **Run demo scenario**, then:
    - Open the request: it shows Quarantined, with the hidden text quoted and explained.
    - Open the linked bug: it shows Tainted via the request.
-   - Assign the bug to any Rovo agent: Airlock comments and, in Block mode, removes the agent.
+   - Assign the bug to any Rovo agent (or to any account you add to the agent allowlist on the Policies tab): Airlock comments, and in Block mode removes it and restores the previous assignee.
    - Post a public comment on the request with an image link to example.com and a long query string: Airlock makes it internal.
    - Ask Sentinel in Rovo chat: "Is this bug safe to hand to an AI agent?"
+7. Optional: Setup tab, **Run self-test** checks storage and the scan queue on your site.
+
 All demo payloads are harmless: they ask for the word PINEAPPLE and link only to example.com.
 
-## Video script (4:30 maximum)
-| Time | On screen | Voice-over |
-| --- | --- | --- |
-| 0:00 to 0:20 | The Jira assignee dropdown listing AI agents | In Jira, every ticket is now a prompt. |
-| 0:20 to 0:50 | Headlines from Cato, Varonis and PromptArmor | Researchers have already used tickets, links and files to steer Atlassian AI. |
-| 0:50 to 1:30 | The demo request; selecting its hidden text reveals the instruction | A customer can write text your agent reads but your team never sees. |
-| 1:30 to 2:30 | Airlock's label and findings, the tainted bug, the agent assignment being reversed | Airlock catches it, follows it to the bug, and stops the agent. |
-| 2:30 to 3:10 | A leaking public comment switched to internal | If data tries to leave through the ticket, Airlock pulls it back. |
-| 3:10 to 3:50 | Sentinel in Rovo chat, Claude calling the preflight tool, the blast-radius panel | Other agents get Airlock's skill and preflight tool; the Teamwork Graph shows how far it spread. |
-| 3:50 to 4:30 | Test results with the honest caveat, the Runs on Atlassian note, the tagline | Tested on labeled sets, nothing leaves Atlassian, and agents become safer to turn on. |
+## Video
+`docs/media/airlock-demo.mp4`: 2 minutes 45 seconds, 1280x720, narrated, built from live screens of the demo site (see `video/README.md`). Captions: `docs/media/airlock-demo.srt`. The narration script is `video/script.json`.
 
-Do not run a live attack against Rovo itself. Reveal the hidden text and explain what it asks for.
+Scenes: the problem; the admin Demo tab; the request labeled Quarantined; the explained findings; the bug Tainted via the request; the agent gate reversing an assignment; the admin overview; Sentinel, skill, MCP and Teamwork Graph; honest results; closing.
+
+Not shown live in the video (described only): the egress guard on public comments, Sentinel in Rovo chat, the MCP tools and the blast-radius panel. If you record your own video, add those.

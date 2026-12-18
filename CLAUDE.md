@@ -71,3 +71,10 @@ Rule: after finishing each chunk, tick it here before starting the next.
 - Thumbnail at docs/media/thumbnail.png (rendered with headless Edge from thumbnail.html).
 - Still not verified live: browser pane is not signed in; forge logs empty because nothing has run on the site yet.
 - Outside-folder leftovers needed while logged in: %APPDATA%/@forge and %LOCALAPPDATA%/forge-cli-nodejs (CLI settings). Remove after submission: npx forge logout, then delete both.
+
+## Dec 19 live testing (via Claude in Chrome on one-atlas-mzcr)
+- Distribution: sharing with anyone ON, Jira selected, privacy = PRIVACY.md on GitHub, support = GitHub issues. Install link must be copied by the user (Chrome hides signed URLs from Claude).
+- Live bugs fixed: KVS page limit 100 (collect() pager), integer is 32-bit (store seconds), entity rejects undeclared attributes (store {indexed fields, data:any}), demo issue types picked per project ([System] Service request), ADF version 1, consumers use function form. Self-test on Setup tab.
+- Verified live: quarantine, taint, gate (Block + allowlist). Demo site left in Block mode with provision-fy26-5-bot on the allowlist.
+- Leftover demo issues from failed runs: ITS-6266/6267/6268, PLAT-33510/33511/33512 (live demo pair is ITS-6269 / PLAT-33513).
+- Video: docs/media/airlock-demo.mp4 (2:45) built by video/build.cjs (needs npm i --no-save ffmpeg-static).

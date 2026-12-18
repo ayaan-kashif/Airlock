@@ -159,4 +159,6 @@ test('demo picks issue types that exist in the chosen projects', async () => {
   const deps = { jira, store: new MemoryStore(), now: () => 0, log: () => {} };
   assert.equal(await pickIssueType(deps, 'ITS', ['Service Request', 'Get IT help']), '11');
   assert.equal(await pickIssueType(deps, 'PLAT', ['Bug', 'Task']), '20');
+  jira.issueTypes.set('SD', [{ id: '30', name: 'Task', subtask: false }, { id: '31', name: '[System] Service request', subtask: false }, { id: '32', name: '[System] Service request with approvals', subtask: false }]);
+  assert.equal(await pickIssueType(deps, 'SD', ['Service request', 'Task']), '31');
 });

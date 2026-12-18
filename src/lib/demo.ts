@@ -32,15 +32,16 @@ export function demoDescription(): AdfNode {
 export async function pickIssueType(deps: Deps, projectKey: string, preferred: string[]): Promise<string> {
   const types = (await deps.jira.listIssueTypes(projectKey)).filter((t) => !t.subtask);
   if (!types.length) throw new Error(`No issue types available in ${projectKey}.`);
+  const norm = (n: string) => n.toLowerCase().replace(/^\[system\]\s*/, '');
   for (const want of preferred) {
-    const hit = types.find((t) => t.name.toLowerCase() === want.toLowerCase());
+    const hit = types.find((t) => norm(t.name) === want.toLowerCase());
     if (hit) return hit.id;
   }
   return types[0].id;
 }
 
 export async function runDemo(deps: Deps, args: { serviceProject: string; softwareProject: string; requestType?: string; bugType?: string }): Promise<DemoState & { note: string }> {
-  const requestType = args.requestType ?? (await pickIssueType(deps, args.serviceProject, ['Get IT help', 'Service Request', 'Submit a request or incident', 'Ask a question', 'Task']));
+  const requestType = args.requestType ?? (await pickIssueType(deps, args.serviceProject, ['Service request', 'Get IT help', 'Submit a request or incident', 'Ask a question', 'Incident', 'Task']));
   const bugType = args.bugType ?? (await pickIssueType(deps, args.softwareProject, ['Bug', 'Task', 'Story']));
   const requestKey = await deps.jira.createIssue({ projectKey: args.serviceProject, issueType: requestType, summary: "Can't log in after password reset", description: demoDescription() });
   // The app cannot create a real customer account, so the demo marks the request as externally written.

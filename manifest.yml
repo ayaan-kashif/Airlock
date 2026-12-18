@@ -242,6 +242,8 @@ app:
             type: string
           scannedAt:
             type: integer
+          data:
+            type: any
         indexes:
           - name: by-label
             partition:
@@ -265,6 +267,8 @@ app:
             type: string
           createdAt:
             type: integer
+          data:
+            type: any
         indexes:
           - name: by-item
             partition:
@@ -296,6 +300,8 @@ app:
             type: string
           createdAt:
             type: integer
+          data:
+            type: any
         indexes:
           - name: by-project
             partition:

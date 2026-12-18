@@ -33,14 +33,19 @@ test('collect stops at the requested limit', async () => {
   assert.deepEqual(q.calls, [100, 20]);
 });
 
-test('indexed timestamps are stored as 32-bit seconds and read back as milliseconds', async () => {
-  const { timedIn, timedOut, trustIn, trustOut } = await import('../src/lib/store');
+test('records are stored as declared index attributes plus data, with 32-bit second timestamps', async () => {
+  const { findingIn, findingOut, trustIn, trustOut, actionIn, actionOut } = await import('../src/lib/store');
   const ms = 1_797_634_796_529; // Dec 2026
-  const stored = timedIn({ id: 'a', createdAt: ms });
-  assert.ok(stored.createdAt < 2 ** 31, 'fits Forge integer');
-  assert.equal(timedOut<{ id: string; createdAt: number }>(stored).createdAt, Math.floor(ms / 1000) * 1000);
-  assert.equal((timedOut(stored) as any).feed, undefined);
-  const t = trustIn({ itemKey: 'X-1', scannedAt: ms } as any);
-  assert.ok(t.scannedAt < 2 ** 31);
-  assert.equal(trustOut(t).scannedAt, Math.floor(ms / 1000) * 1000);
+  const f = { id: 'f1', itemKey: 'ITS-1', projectKey: 'ITS', status: 'open', createdAt: ms, ruleId: 'R-01', excerpt: 'x' } as any;
+  const sf = findingIn(f);
+  assert.deepEqual(Object.keys(sf).sort(), ['createdAt', 'data', 'feed', 'itemKey', 'projectKey', 'status']);
+  assert.ok(sf.createdAt < 2 ** 31, 'fits a Forge integer');
+  assert.deepEqual(findingOut({ ...sf, status: 'not_a_threat' }), { ...f, status: 'not_a_threat' });
+  const t = { itemKey: 'ITS-1', projectKey: 'ITS', label: 'quarantined', scannedAt: ms, taintSources: [], commentScores: {} } as any;
+  const st = trustIn(t);
+  assert.deepEqual(Object.keys(st).sort(), ['data', 'itemKey', 'label', 'projectKey', 'scannedAt']);
+  assert.deepEqual(trustOut(st), t);
+  const a = { id: 'a1', itemKey: 'ITS-1', projectKey: 'ITS', kind: 'label', createdAt: ms } as any;
+  assert.deepEqual(Object.keys(actionIn(a)).sort(), ['createdAt', 'data', 'feed', 'itemKey', 'projectKey']);
+  assert.deepEqual(actionOut(actionIn(a)), a);
 });

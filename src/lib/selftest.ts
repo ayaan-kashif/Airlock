@@ -36,8 +36,10 @@ export async function selfTest(): Promise<CheckResult[]> {
   await check('entity: + data flat object', () => finding.set('selftest4', { ...base, data: { a: 'b', n: 1 } }));
   await check('entity: + data nested object', () => finding.set('selftest5', { ...base, data: { a: { b: [1, 2] }, s: 'x' } }));
   await check('entity: + data array', () => finding.set('selftest6', { ...base, data: [1, 2] }));
+  await check('entity: + data with empty string', () => finding.set('selftest8', { ...base, data: { a: '' } }));
+  await check('entity: + data with null', () => finding.set('selftest9', { ...base, data: { a: null } }));
   await check('entity: + undeclared attribute', () => finding.set('selftest7', { ...base, extra: 'x' }));
-  for (const k of ['selftest1', 'selftest2', 'selftest3', 'selftest4', 'selftest5', 'selftest6', 'selftest7']) await finding.delete(k).catch(() => {});
+  for (const k of ['selftest1', 'selftest2', 'selftest3', 'selftest4', 'selftest5', 'selftest6', 'selftest7', 'selftest8', 'selftest9']) await finding.delete(k).catch(() => {});
   await check('queue: push no-op job', () => new Queue({ key: 'scan-queue' }).push({ body: { kind: 'noop' } }));
   await check('queue: push gate-shaped job', () => new Queue({ key: 'scan-queue' }).push({ body: { kind: 'noop', itemKey: 'SELFTEST-1', assigneeId: 'x' } }));
   return out;

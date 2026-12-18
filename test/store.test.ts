@@ -36,7 +36,7 @@ test('collect stops at the requested limit', async () => {
 test('records are stored as declared index attributes plus data, with 32-bit second timestamps', async () => {
   const { findingIn, findingOut, trustIn, trustOut, actionIn, actionOut } = await import('../src/lib/store');
   const ms = 1_797_634_796_529; // Dec 2026
-  const f = { id: 'f1', itemKey: 'ITS-1', projectKey: 'ITS', status: 'open', createdAt: ms, ruleId: 'R-01', excerpt: 'x' } as any;
+  const f = { id: 'f1', itemKey: 'ITS-1', projectKey: 'ITS', status: 'open', createdAt: ms, ruleId: 'R-01', excerpt: 'x', name: 'n', reason: 'r' } as any;
   const sf = findingIn(f);
   assert.deepEqual(Object.keys(sf).sort(), ['createdAt', 'data', 'feed', 'itemKey', 'projectKey', 'status']);
   assert.ok(sf.createdAt < 2 ** 31, 'fits a Forge integer');
@@ -45,7 +45,17 @@ test('records are stored as declared index attributes plus data, with 32-bit sec
   const st = trustIn(t);
   assert.deepEqual(Object.keys(st).sort(), ['data', 'itemKey', 'label', 'projectKey', 'scannedAt']);
   assert.deepEqual(trustOut(st), t);
-  const a = { id: 'a1', itemKey: 'ITS-1', projectKey: 'ITS', kind: 'label', createdAt: ms } as any;
+  const a = { id: 'a1', itemKey: 'ITS-1', projectKey: 'ITS', kind: 'label', createdAt: ms, before: null, after: null } as any;
   assert.deepEqual(Object.keys(actionIn(a)).sort(), ['createdAt', 'data', 'feed', 'itemKey', 'projectKey']);
   assert.deepEqual(actionOut(actionIn(a)), a);
+});
+
+test('stored entity data never contains null or blank strings', async () => {
+  const { clean, actionIn, actionOut, findingIn, findingOut } = await import('../src/lib/store');
+  assert.deepEqual(clean({ a: null, b: '', c: ' ', d: 'x', e: [null, '', 1, { f: null, g: 0 }], h: { i: undefined } }), { d: 'x', e: [1, { g: 0 }], h: {} });
+  const a = { id: 'a1', itemKey: 'ITS-1', projectKey: 'ITS', kind: 'demo', actor: 'admin', trigger: 'demo', before: null, after: { x: 1 }, createdAt: 1_797_634_796_529 } as any;
+  assert.equal(JSON.stringify(actionIn(a)).includes('null'), false);
+  assert.deepEqual(actionOut(actionIn(a)), a);
+  const f = { id: 'f1', itemKey: 'ITS-1', projectKey: 'ITS', status: 'open', createdAt: 1_797_634_796_529, excerpt: '', reason: 'r', name: 'n' } as any;
+  assert.deepEqual(findingOut(findingIn(f)), f);
 });

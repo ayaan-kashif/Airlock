@@ -52,12 +52,25 @@ export async function collect<T>(start: () => any, limit: number): Promise<T[]> 
  * - `integer` attributes are 32-bit, so indexed times are stored as whole seconds; `data` keeps milliseconds.
  */
 const toSec = (ms: number) => Math.floor(ms / 1000);
-export const trustIn = (r: TrustRecord) => ({ itemKey: r.itemKey, projectKey: r.projectKey, label: r.label, scannedAt: toSec(r.scannedAt), data: r });
-export const trustOut = (r: any): TrustRecord => ({ ...r.data, label: r.label ?? r.data?.label });
-export const findingIn = (f: StoredFinding) => ({ itemKey: f.itemKey, projectKey: f.projectKey, feed: 'all', status: f.status, createdAt: toSec(f.createdAt), data: f });
-export const findingOut = (r: any): StoredFinding => ({ ...r.data, status: r.status ?? r.data?.status });
-export const actionIn = (a: ActionRecord) => ({ itemKey: a.itemKey, projectKey: a.projectKey, feed: 'all', createdAt: toSec(a.createdAt), data: a });
-export const actionOut = (r: any): ActionRecord => ({ ...r.data });
+/** Entity values may not hold null or empty/blank strings anywhere: drop them (readers fill defaults). */
+export function clean(v: any): any {
+  if (Array.isArray(v)) return v.filter((x) => x !== null && x !== undefined && !(typeof x === 'string' && !x.trim())).map(clean);
+  if (v && typeof v === 'object') {
+    const o: any = {};
+    for (const [k, x] of Object.entries(v)) {
+      if (x === null || x === undefined || (typeof x === 'string' && !x.trim())) continue;
+      o[k] = clean(x);
+    }
+    return o;
+  }
+  return v;
+}
+export const trustIn = (r: TrustRecord) => ({ itemKey: r.itemKey, projectKey: r.projectKey, label: r.label, scannedAt: toSec(r.scannedAt), data: clean(r) });
+export const trustOut = (r: any): TrustRecord => ({ taintSources: [], commentScores: {}, ...r.data, label: r.label ?? r.data?.label });
+export const findingIn = (f: StoredFinding) => ({ itemKey: f.itemKey, projectKey: f.projectKey, feed: 'all', status: f.status, createdAt: toSec(f.createdAt), data: clean(f) });
+export const findingOut = (r: any): StoredFinding => ({ name: '', reason: '', excerpt: '', ...r.data, status: r.status ?? r.data?.status });
+export const actionIn = (a: ActionRecord) => ({ itemKey: a.itemKey, projectKey: a.projectKey, feed: 'all', createdAt: toSec(a.createdAt), data: clean(a) });
+export const actionOut = (r: any): ActionRecord => ({ before: null, after: null, ...r.data });
 
 export const uid = (): string => Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
 

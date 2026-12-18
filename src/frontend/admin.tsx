@@ -173,8 +173,8 @@ const Demo = () => {
   const [sw, setSw] = useState('');
   const [demo, setDemo] = useState<any>(null);
   const [busy, setBusy] = useState(false);
-  useEffect(() => { call('admin.projects').then(setProjects); call('admin.demo.get').then(setDemo); }, [call]);
-  const run = async () => { setBusy(true); const r = await call('admin.demo.run', { serviceProject: svc, softwareProject: sw }); if (r) setDemo(r); setBusy(false); };
+  useEffect(() => { call('admin.projects').then(setProjects); call('admin.demo.get').then((d: any) => setDemo(d?.requestKey ? d : null)); }, [call]);
+  const run = async () => { setBusy(true); const r = await call('admin.demo.run', { serviceProject: svc, softwareProject: sw }); if ((r as any)?.requestKey) setDemo(r); setBusy(false); };
   const remove = async () => { setBusy(true); await call('admin.demo.remove'); setDemo(null); setBusy(false); };
   if (!projects) return <Stack><Err err={err} /><Loading /></Stack>;
   const toOpts = (a: any[]) => a.map((p) => ({ label: `${p.name} (${p.key})`, value: p.key }));

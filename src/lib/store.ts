@@ -30,6 +30,21 @@ export interface Store {
   setTaintedBy(sourceKey: string, items: string[]): Promise<void>;
 }
 
+/** Forge KVS allows at most 100 results per query page; fetch pages with the cursor until `limit` is reached. */
+export const KVS_PAGE = 100;
+export async function collect<T>(start: () => any, limit: number): Promise<T[]> {
+  const out: T[] = [];
+  let cursor: string | undefined;
+  do {
+    let q = start().limit(Math.min(KVS_PAGE, limit - out.length));
+    if (cursor) q = q.cursor(cursor);
+    const r = await q.getMany();
+    out.push(...(r.results as Array<{ value: T }>).map((x) => x.value));
+    cursor = r.nextCursor;
+  } while (cursor && out.length < limit);
+  return out;
+}
+
 export const uid = (): string => Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
 
 // -------------------------------------------------------------------------------------
@@ -53,22 +68,23 @@ export class ForgeStore implements Store {
     await this.trust.set(rec.itemKey, { ...rec, feed: 'all' });
   }
   async listTrustByLabel(label: string, limit = 50) {
-    const r = await this.trust.query().index('by-label', { partition: [label] }).sort(Sort.DESC).limit(limit).getMany();
-    return r.results.map((x) => x.value);
+    return collect<TrustRecord>(() => this.trust.query().index('by-label', { partition: [label] }).sort(Sort.DESC), limit);
   }
   async addFindings(fs: StoredFinding[]) {
     for (const f of fs) await this.finding.set(f.id, { ...f, feed: 'all' });
   }
   async listFindings(q: FindingQuery) {
     const limit = q.limit ?? 100;
-    const b = this.finding.query();
-    const idx = q.itemKey
-      ? b.index('by-item', { partition: [q.itemKey] })
-      : q.projectKey
-        ? b.index('by-project', { partition: [q.projectKey] })
-        : b.index('by-feed', { partition: ['all'] });
-    const r = await idx.sort(Sort.DESC).limit(limit).getMany();
-    return r.results.map((x) => x.value).filter((f) => !q.status || f.status === q.status);
+    const start = () => {
+      const b = this.finding.query();
+      const idx = q.itemKey
+        ? b.index('by-item', { partition: [q.itemKey] })
+        : q.projectKey
+          ? b.index('by-project', { partition: [q.projectKey] })
+          : b.index('by-feed', { partition: ['all'] });
+      return idx.sort(Sort.DESC);
+    };
+    return (await collect<StoredFinding>(start, limit)).filter((f) => !q.status || f.status === q.status);
   }
   async setFindingStatus(id: string, _itemKey: string, status: FindingStatus) {
     const cur = await this.finding.get(id);
@@ -81,10 +97,11 @@ export class ForgeStore implements Store {
     await this.action.set(a.id, { ...a, feed: 'all' });
   }
   async listActions(projectKey?: string, limit = 100) {
-    const b = this.action.query();
-    const idx = projectKey ? b.index('by-project', { partition: [projectKey] }) : b.index('by-feed', { partition: ['all'] });
-    const r = await idx.sort(Sort.DESC).limit(limit).getMany();
-    return r.results.map((x) => x.value);
+    const start = () => {
+      const b = this.action.query();
+      return (projectKey ? b.index('by-project', { partition: [projectKey] }) : b.index('by-feed', { partition: ['all'] })).sort(Sort.DESC);
+    };
+    return collect<ActionRecord>(start, limit);
   }
   getKV<T>(key: string) {
     return kvs.get<T>(key);
@@ -97,8 +114,7 @@ export class ForgeStore implements Store {
   }
   async purgeOlderThan(cutoff: number, limit = 500) {
     const old = async <T extends { id: string; createdAt: number }>(e: any) => {
-      const r = await e.query().index('by-feed', { partition: ['all'] }).sort(Sort.ASC).limit(limit).getMany();
-      return (r.results as Array<{ value: T }>).map((x) => x.value).filter((v) => v.createdAt < cutoff);
+      return (await collect<T>(() => e.query().index('by-feed', { partition: ['all'] }).sort(Sort.ASC), limit)).filter((v) => v.createdAt < cutoff);
     };
     const fs = await old<StoredFinding>(this.finding);
     const as = await old<ActionRecord>(this.action);

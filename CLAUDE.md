@@ -78,3 +78,4 @@ Rule: after finishing each chunk, tick it here before starting the next.
 - Verified live: quarantine, taint, gate (Block + allowlist). Demo site left in Block mode with provision-fy26-5-bot on the allowlist.
 - Leftover demo issues from failed runs: ITS-6266/6267/6268, PLAT-33510/33511/33512 (live demo pair is ITS-6269 / PLAT-33513).
 - Video: docs/media/airlock-demo.mp4 (2:45) built by video/build.cjs (needs npm i --no-save ffmpeg-static).
+- YouTube: https://youtu.be/99q5EuI2GZU (channel "Claude" created on the user's Google account with their OK; public).

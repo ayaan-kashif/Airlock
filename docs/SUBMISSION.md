@@ -54,7 +54,7 @@ Forge, TypeScript, UI Kit, Rovo, Teamwork Graph, MCP, Jira, Jira Service Managem
 ## Links
 - Code: https://github.com/ayaan-kashif/Airlock
 - Installation link: [copy it from https://developer.atlassian.com/console/myapps/62e85e7d-827c-4c42-8c87-071f00480acf/manage/distribution (sharing is already on, Jira selected)]
-- Demo video: [upload docs/media/airlock-demo.mp4 (2:45) to YouTube, add docs/media/airlock-demo.srt as captions, paste the link]
+- Demo video: https://youtu.be/99q5EuI2GZU (public, 2:45)
 
 ## Testing instructions (for judges)
 1. Use a site with Rovo (Standard, Premium or Enterprise, or a Forge demo site).
